@@ -45,9 +45,53 @@ python3 build.py
 - 모든 페이지 본문은 페이지별 고유 작성 (지역명만 바꾼 복붙 없음)
 - 네이버 검색 설명문(`desc`)은 80자 이내로 작성
 
+## 색인/인덱싱 (빠른 색인 설정)
+
+빌드 시 자동 생성되는 색인 자산:
+
+| 파일 | 용도 |
+| --- | --- |
+| `sitemap.xml` | 색인 페이지 목록 (lastmod·changefreq·priority 포함) |
+| `rss.xml` | 매거진 글 RSS 피드 — 신규 글 발견 가속, 페이지 `<head>`에 alternate 링크 |
+| `robots.txt` | 크롤 허용 + sitemap 위치 |
+| `<INDEXNOW_KEY>.txt` | IndexNow 인증 키 파일 (루트 게시) |
+
+### IndexNow — Bing·네이버·Yandex 즉시 통보
+
+키는 `content/site.py`의 `INDEXNOW_KEY`. 키 파일은 빌드 시 루트에 생성됩니다.
+**배포가 끝난 뒤** 실행하세요(키 파일이 라이브여야 통보가 승인됨).
+
+```bash
+python3 tools/indexnow.py                     # sitemap 전체 통보
+python3 tools/indexnow.py /magazine/새글/      # 특정 글만 통보(권장)
+```
+
+GitHub Actions(`.github/workflows/indexnow.yml`)가 **main에 push될 때마다**
+빌드 → 배포 대기 → IndexNow 통보를 자동 수행합니다. (별도 시크릿 불필요)
+
+### 구글 Indexing API — 구글 직접 통보 (선택)
+
+구글은 IndexNow에 참여하지 않으므로 별도 경로입니다.
+
+1. Google Cloud에서 Indexing API 사용 설정 → 서비스 계정 JSON 키 발급
+2. Search Console 속성에 서비스 계정 이메일을 **소유자**로 추가
+3. `pip install google-auth requests`
+4. `export GOOGLE_SA_JSON=/path/key.json` (키는 커밋 금지 — `.gitignore` 처리됨)
+
+```bash
+python3 tools/google_indexing.py --sitemap        # 전체
+python3 tools/google_indexing.py /magazine/새글/   # 특정 글
+```
+
+### 검색엔진 등록
+
+- **네이버 서치어드바이저**: 메인페이지 인증 메타 태그 이미 적용됨 → 사이트 등록 후 `sitemap.xml`·`rss.xml` 제출
+- **구글 서치콘솔**: 속성 등록 후 `sitemap.xml` 제출
+- 참고: 구글·빙의 `sitemap ping` 엔드포인트는 2023년 폐지됨 → 대신 위 IndexNow / Indexing API 사용
+
 ## 배포 전 해야 할 일
 
-1. `content/site.py`의 `BASE_URL`을 실제 도메인으로 변경
-2. `python3 build.py` 재실행 (canonical·sitemap·robots.txt에 반영됨)
-3. `assets/og-image.png`을 간다GO 브랜드 이미지로 교체
+1. `content/site.py`의 `BASE_URL`을 실제 도메인으로 변경 (완료: `jung-gu-massage.pages.dev`)
+2. `python3 build.py` 재실행 (canonical·sitemap·rss·robots·키 파일 반영됨)
+3. 배포 후 `python3 tools/indexnow.py` 1회 실행해 전체 색인 통보
 4. Google Search Console·네이버 서치어드바이저에 `sitemap.xml` 제출

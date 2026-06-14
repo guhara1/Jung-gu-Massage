@@ -1,0 +1,31 @@
+name: IndexNow 색인 통보
+
+# 글을 올리거나 페이지를 수정해 main(=배포 브랜치)에 push되면
+# Cloudflare Pages 배포가 끝날 시간을 둔 뒤 Bing·네이버·Yandex에 즉시 통보한다.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "content/**"
+      - "build.py"
+      - "**/*.html"
+  workflow_dispatch: {}   # 수동 실행도 가능
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: 사이트 빌드(sitemap·rss·키 파일 갱신)
+        run: python3 build.py
+
+      - name: Cloudflare Pages 배포 대기
+        run: sleep 90   # 배포 완료 시간 확보(키 파일이 라이브여야 통보 승인됨)
+
+      - name: IndexNow 통보(sitemap 전체)
+        run: python3 tools/indexnow.py
